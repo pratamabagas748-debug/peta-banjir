@@ -1,0 +1,94 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidSeverity(severity) {
+      return severity in ['light', 'moderate', 'heavy'];
+    }
+
+    function isValidStatus(status) {
+      return status in ['active', 'receded'];
+    }
+
+    function isValidReportCreate(data) {
+      return data.keys().hasAll([
+          'id',
+          'userId',
+          'latitude',
+          'longitude',
+          'geohash',
+          'waterLevelCm',
+          'severity',
+          'description',
+          'photoUrls',
+          'status',
+          'confirmCount',
+          'recedeCount',
+          'createdAt',
+          'updatedAt',
+          'lastConfirmedAt'
+        ])
+        && data.userId == request.auth.uid
+        && data.latitude is number
+        && data.latitude >= -90 && data.latitude <= 90
+        && data.longitude is number
+        && data.longitude >= -180 && data.longitude <= 180
+        && data.geohash is string && data.geohash.size() >= 4
+        && data.waterLevelCm is int
+        && data.waterLevelCm >= 1 && data.waterLevelCm <= 250
+        && isValidSeverity(data.severity)
+        && data.description is string
+        && data.description.size() >= 10 && data.description.size() <= 300
+        && data.photoUrls is list
+        && data.photoUrls.size() >= 1 && data.photoUrls.size() <= 3
+        && data.status == 'active'
+        && data.confirmCount == 1
+        && data.recedeCount == 0;
+    }
+
+    function isOwnerUpdate() {
+      return isSignedIn()
+        && resource.data.userId == request.auth.uid
+        && request.resource.data.userId == resource.data.userId
+        && isValidStatus(request.resource.data.status)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['status', 'updatedAt', 'lastConfirmedAt', 'description', 'waterLevelCm', 'severity']);
+    }
+
+    function isCommunityConfirmationUpdate() {
+      return isSignedIn()
+        && request.resource.data.userId == resource.data.userId
+        && isValidStatus(request.resource.data.status)
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['confirmCount', 'recedeCount', 'lastConfirmedAt', 'updatedAt', 'status'])
+        && (
+          request.resource.data.confirmCount == resource.data.confirmCount + 1
+          || request.resource.data.recedeCount == resource.data.recedeCount + 1
+        );
+    }
+
+    match /flood_reports/{reportId} {
+      allow read: if true;
+      allow create: if isSignedIn() && isValidReportCreate(request.resource.data);
+      allow update: if isOwnerUpdate() || isCommunityConfirmationUpdate();
+      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+
+      match /confirmations/{userId} {
+        allow read: if isSignedIn();
+        // Maksimal 1 konfirmasi per pengguna per laporan.
+        allow create: if isSignedIn()
+          && userId == request.auth.uid
+          && !exists(/databases/$(database)/documents/flood_reports/$(reportId)/confirmations/$(userId))
+          && request.resource.data.userId == request.auth.uid
+          && request.resource.data.type in ['still_flooded', 'receded']
+          && request.resource.data.keys().hasAll(['userId', 'type', 'createdAt']);
+        allow update: if false;
+        allow delete: if isSignedIn()
+          && get(/databases/$(database)/documents/flood_reports/$(reportId)).data.userId == request.auth.uid;
+      }
+    }
+  }
+}
