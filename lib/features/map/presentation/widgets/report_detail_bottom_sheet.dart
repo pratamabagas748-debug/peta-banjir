@@ -162,14 +162,14 @@ class ReportDetailBottomSheet extends ConsumerWidget {
               ),
             ],
             const SizedBox(height: 14),
-            _InfoRow(
+            DetailInfoRow(
               icon: Icons.schedule_rounded,
               label:
                   '${DateFormatter.formatRelative(liveReport.createdAt)} • ${DateFormatter.formatDateTime(liveReport.createdAt)}',
             ),
             if (distanceMeters != null) ...[
               const SizedBox(height: 6),
-              _InfoRow(
+              DetailInfoRow(
                 icon: Icons.near_me_rounded,
                 label:
                     'Sekitar ${DistanceUtil.formatDistance(distanceMeters)} dari posisi Anda',
@@ -179,21 +179,28 @@ class ReportDetailBottomSheet extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: _InfoRow(
+                  child: DetailInfoRow(
                     icon: Icons.location_on_outlined,
                     label: coordText,
                   ),
                 ),
                 TextButton.icon(
                   onPressed: () async {
-                    await Clipboard.setData(ClipboardData(text: coordText));
+                    final summary =
+                        '⚠️ Peringatan Banjir (${liveReport.severity.label} • ${liveReport.waterLevelCm} cm)\n'
+                        '${liveReport.description}\n'
+                        'Lokasi: https://maps.google.com/?q=$coordText\n'
+                        'Dilaporkan: ${DateFormatter.formatDateTime(liveReport.createdAt)}';
+                    await Clipboard.setData(ClipboardData(text: summary));
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Koordinat disalin.')),
+                      const SnackBar(
+                        content: Text('Info banjir & link peta disalin.'),
+                      ),
                     );
                   },
-                  icon: const Icon(Icons.copy_rounded, size: 16),
-                  label: const Text('Salin'),
+                  icon: const Icon(Icons.share_outlined, size: 16),
+                  label: const Text('Salin Info'),
                 ),
               ],
             ),
@@ -201,7 +208,7 @@ class ReportDetailBottomSheet extends ConsumerWidget {
             Row(
               children: [
                 Expanded(
-                  child: _StatPill(
+                  child: DetailStatPill(
                     label: 'Konfirmasi Banjir',
                     count: liveReport.confirmCount,
                     color: colors.primary,
@@ -209,7 +216,7 @@ class ReportDetailBottomSheet extends ConsumerWidget {
                 ),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: _StatPill(
+                  child: DetailStatPill(
                     label: 'Laporan Surut',
                     count: liveReport.recedeCount,
                     color: const Color(0xFF15803D),
@@ -224,73 +231,6 @@ class ReportDetailBottomSheet extends ConsumerWidget {
           ],
         );
       },
-    );
-  }
-}
-
-class _InfoRow extends StatelessWidget {
-  const _InfoRow({required this.icon, required this.label});
-
-  final IconData icon;
-  final String label;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Icon(icon, size: 17, color: theme.colorScheme.onSurfaceVariant),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            label,
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _StatPill extends StatelessWidget {
-  const _StatPill({
-    required this.label,
-    required this.count,
-    required this.color,
-  });
-
-  final String label;
-  final int count;
-  final Color color;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: theme.colorScheme.outlineVariant),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            '$count warga',
-            style: theme.textTheme.titleSmall?.copyWith(
-              fontWeight: FontWeight.w800,
-              color: color,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(label, style: theme.textTheme.labelSmall),
-        ],
-      ),
     );
   }
 }

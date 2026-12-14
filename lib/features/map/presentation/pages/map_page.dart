@@ -16,6 +16,7 @@ import '../../domain/flood_report.dart';
 import '../providers/map_providers.dart';
 import '../widgets/flood_heatmap_layer.dart';
 import '../widgets/flood_marker_widget.dart';
+import '../widgets/location_search_sheet.dart';
 import '../widgets/map_filter_sheet.dart';
 import '../widgets/map_legend_bar.dart';
 import '../widgets/map_overlays.dart';
@@ -78,6 +79,13 @@ class _MapPageState extends ConsumerState<MapPage> {
             : null,
       ),
     );
+  }
+
+  Future<void> _openLocationSearch() async {
+    final result = await LocationSearchSheet.show(context);
+    if (result != null && mounted) {
+      _mapController.move(result.location, 14.5);
+    }
   }
 
   void _openDetail(FloodReport report) {
@@ -193,6 +201,7 @@ class _MapPageState extends ConsumerState<MapPage> {
                     onToggleHeatmap: () => ref
                         .read(settingsProvider.notifier)
                         .setShowHeatmap(!showHeatmap),
+                    onOpenSearch: _openLocationSearch,
                     onOpenFilterSheet: () => MapFilterSheet.show(context),
                   ),
                   if (reportsAsync.hasError)

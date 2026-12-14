@@ -10,6 +10,7 @@ import '../../../../core/widgets/app_state_view.dart';
 import '../../../map/domain/flood_report.dart';
 import '../../../map/presentation/widgets/severity_badge.dart';
 import '../providers/history_providers.dart';
+import '../widgets/edit_report_dialog.dart';
 
 /// Halaman Riwayat Saya: daftar laporan milik pengguna dengan aksi ubah status/hapus.
 class MyHistoryPage extends ConsumerWidget {
@@ -81,6 +82,33 @@ class MyHistoryPage extends ConsumerWidget {
           ? 'Laporan ditandai sudah surut.'
           : 'Laporan diaktifkan kembali.';
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+    }
+  }
+
+  Future<void> _editReport(
+    BuildContext context,
+    WidgetRef ref,
+    FloodReport report,
+  ) async {
+    final result = await EditReportDialog.show(context, report);
+    if (result == null || !context.mounted) return;
+    await ref
+        .read(historyActionControllerProvider.notifier)
+        .updateDetails(
+          reportId: report.id,
+          waterLevelCm: result.waterLevelCm,
+          description: result.description,
+        );
+    if (!context.mounted) return;
+    final actionState = ref.read(historyActionControllerProvider);
+    if (actionState.hasError) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(mapToAppFailure(actionState.error!).message)),
+      );
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Laporan berhasil diperbarui.')),
+      );
     }
   }
 
@@ -175,6 +203,14 @@ class MyHistoryPage extends ConsumerWidget {
                               ),
                             ),
                             const SizedBox(width: 10),
+                            IconButton.outlined(
+                              tooltip: 'Edit laporan',
+                              onPressed: isBusy
+                                  ? null
+                                  : () => _editReport(context, ref, report),
+                              icon: const Icon(Icons.edit_outlined),
+                            ),
+                            const SizedBox(width: 8),
                             IconButton.outlined(
                               tooltip: 'Hapus laporan',
                               onPressed: isBusy

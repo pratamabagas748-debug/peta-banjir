@@ -15,6 +15,7 @@ class MapTopFilterBar extends StatelessWidget {
     this.weather,
     required this.onToggleSeverity,
     required this.onToggleHeatmap,
+    required this.onOpenSearch,
     required this.onOpenFilterSheet,
   });
 
@@ -25,6 +26,7 @@ class MapTopFilterBar extends StatelessWidget {
   final WeatherSnapshot? weather;
   final ValueChanged<FloodSeverity> onToggleSeverity;
   final VoidCallback onToggleHeatmap;
+  final VoidCallback onOpenSearch;
   final VoidCallback onOpenFilterSheet;
 
   @override
@@ -115,6 +117,15 @@ class MapTopFilterBar extends StatelessWidget {
                         ),
                       ),
                   ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Cari wilayah atau alamat',
+                onPressed: onOpenSearch,
+                icon: Icon(
+                  Icons.search_rounded,
+                  size: 20,
+                  color: colors.onSurface,
                 ),
               ),
               IconButton(

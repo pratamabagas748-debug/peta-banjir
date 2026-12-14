@@ -29,6 +29,23 @@ class HistoryActionController extends AsyncNotifier<void> {
     );
   }
 
+  Future<void> updateDetails({
+    required String reportId,
+    required int waterLevelCm,
+    required String description,
+  }) async {
+    state = const AsyncLoading();
+    state = await AsyncValue.guard(
+      () => ref
+          .read(floodReportRepositoryProvider)
+          .updateReportDetails(
+            reportId: reportId,
+            waterLevelCm: waterLevelCm,
+            description: description,
+          ),
+    );
+  }
+
   Future<void> deleteReport(String reportId) async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(

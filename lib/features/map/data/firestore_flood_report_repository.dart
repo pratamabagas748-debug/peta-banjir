@@ -200,6 +200,26 @@ class FirestoreFloodReportRepository implements FloodReportRepository {
   }
 
   @override
+  Future<void> updateReportDetails({
+    required String reportId,
+    required int waterLevelCm,
+    required String description,
+  }) async {
+    try {
+      final now = Timestamp.now();
+      await _reportsRef.doc(reportId).update({
+        'waterLevelCm': waterLevelCm,
+        'severity': FloodSeverity.fromWaterLevel(waterLevelCm).value,
+        'description': description.trim(),
+        'updatedAt': now,
+        'lastConfirmedAt': now,
+      });
+    } catch (e) {
+      throw mapToAppFailure(e);
+    }
+  }
+
+  @override
   Future<void> deleteReport({required String reportId}) async {
     try {
       final reportRef = _reportsRef.doc(reportId);

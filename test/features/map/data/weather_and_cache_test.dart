@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:peta_banjir/core/services/notification_service.dart';
 import 'package:peta_banjir/features/map/data/local_reports_cache.dart';
+import 'package:peta_banjir/features/map/data/nominatim_search_service.dart';
 import 'package:peta_banjir/features/map/data/open_meteo_weather_service.dart';
 import 'package:peta_banjir/features/map/domain/flood_report.dart';
 import 'package:peta_banjir/features/map/domain/flood_severity.dart';
@@ -62,6 +63,19 @@ void main() {
         const LatLng(-6.175392, 106.827153),
       );
       expect(topic, 'flood_alerts_qqgu');
+    });
+  });
+
+  group('NominatimSearchService', () {
+    test('mem-parsing daftar hasil pencarian Nominatim Indonesia', () {
+      const payload =
+          '[{"display_name":"Kemang, Jakarta Selatan","lat":"-6.2608","lon":"106.8136"}]';
+      final results = NominatimSearchService.parseResults(payload);
+
+      expect(results.length, 1);
+      expect(results.first.displayName, 'Kemang, Jakarta Selatan');
+      expect(results.first.location.latitude, closeTo(-6.2608, 0.0001));
+      expect(results.first.location.longitude, closeTo(106.8136, 0.0001));
     });
   });
 }

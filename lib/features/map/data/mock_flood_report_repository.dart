@@ -138,6 +138,25 @@ class MockFloodReportRepository implements FloodReportRepository {
   }
 
   @override
+  Future<void> updateReportDetails({
+    required String reportId,
+    required int waterLevelCm,
+    required String description,
+  }) async {
+    final index = _reports.indexWhere((r) => r.id == reportId);
+    if (index == -1) return;
+    final now = DateTime.now();
+    _reports[index] = _reports[index].copyWith(
+      waterLevelCm: waterLevelCm,
+      severity: FloodSeverity.fromWaterLevel(waterLevelCm),
+      description: description.trim(),
+      updatedAt: now,
+      lastConfirmedAt: now,
+    );
+    _changes.add(null);
+  }
+
+  @override
   Future<void> deleteReport({required String reportId}) async {
     _reports.removeWhere((r) => r.id == reportId);
     _confirmations.remove(reportId);

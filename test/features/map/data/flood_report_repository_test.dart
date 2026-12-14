@@ -116,6 +116,16 @@ void main() {
       final mine = await repository.watchUserReports('owner-1').first;
       expect(mine.single.status, ReportStatus.receded);
 
+      await repository.updateReportDetails(
+        reportId: report.id,
+        waterLevelCm: 82,
+        description: 'Air naik drastis setinggi paha.',
+      );
+      final edited = await repository.watchUserReports('owner-1').first;
+      expect(edited.single.waterLevelCm, 82);
+      expect(edited.single.severity, FloodSeverity.heavy);
+      expect(edited.single.description, 'Air naik drastis setinggi paha.');
+
       await repository.deleteReport(reportId: report.id);
       final afterDelete = await repository.watchUserReports('owner-1').first;
       expect(afterDelete, isEmpty);

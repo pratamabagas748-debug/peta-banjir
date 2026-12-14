@@ -7,20 +7,35 @@ import '../../../../core/utils/distance_util.dart';
 import '../../../../core/widgets/app_skeleton.dart';
 import '../../../../core/widgets/app_state_view.dart';
 import '../../domain/flood_report.dart';
+import '../../domain/flood_severity.dart';
 import '../../domain/report_filter.dart';
 import '../providers/map_providers.dart';
 import '../widgets/map_filter_sheet.dart';
 import '../widgets/report_detail_bottom_sheet.dart';
 import '../widgets/report_list_card.dart';
 
-/// Halaman daftar laporan banjir dengan pengurutan Terbaru / Terdekat & pull-to-refresh.
-class ReportListPage extends ConsumerWidget {
+/// Halaman daftar laporan banjir dengan ringkasan, pencarian, & urut Terbaru/Terdekat.
+class ReportListPage extends ConsumerStatefulWidget {
   const ReportListPage({super.key, this.confirmationBuilder});
 
   final Widget Function(FloodReport report)? confirmationBuilder;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<ReportListPage> createState() => _ReportListPageState();
+}
+
+class _ReportListPageState extends ConsumerState<ReportListPage> {
+  final _searchController = TextEditingController();
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final filter = ref.watch(reportFilterProvider);
     final reportsAsync = ref.watch(sortedReportsProvider);
     final userLoc = ref.watch(userLocationProvider).asData?.value;
@@ -39,35 +54,51 @@ class ReportListPage extends ConsumerWidget {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
-            child: Row(
-              children: [
-                Expanded(
-                  child: SegmentedButton<ReportSortOrder>(
-                    segments: ReportSortOrder.values
-                        .map(
-                          (order) => ButtonSegment<ReportSortOrder>(
-                            value: order,
-                            label: Text(order.label),
-                            icon: Icon(
-                              order == ReportSortOrder.newest
-                                  ? Icons.schedule_rounded
-                                  : Icons.near_me_rounded,
-                            ),
-                          ),
-                        )
-                        .toList(),
-                    selected: {filter.sortOrder},
-                    onSelectionChanged: (set) {
-                      if (set.isNotEmpty) {
-                        ref
-                            .read(reportFilterProvider.notifier)
-                            .setSortOrder(set.first);
-                      }
-                    },
-                  ),
-                ),
-              ],
+            padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (v) => setState(() => _query = v.trim().toLowerCase()),
+              decoration: InputDecoration(
+                hintText: 'Cari jalan atau kata kunci laporan...',
+                prefixIcon: const Icon(Icons.search_rounded),
+                isDense: true,
+                suffixIcon: _query.isNotEmpty
+                    ? IconButton(
+                        tooltip: 'Bersihkan',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _query = '');
+                        },
+                        icon: const Icon(Icons.close_rounded),
+                      )
+                    : null,
+              ),
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+            child: SegmentedButton<ReportSortOrder>(
+              segments: ReportSortOrder.values
+                  .map(
+                    (order) => ButtonSegment<ReportSortOrder>(
+                      value: order,
+                      label: Text(order.label),
+                      icon: Icon(
+                        order == ReportSortOrder.newest
+                            ? Icons.schedule_rounded
+                            : Icons.near_me_rounded,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              selected: {filter.sortOrder},
+              onSelectionChanged: (set) {
+                if (set.isNotEmpty) {
+                  ref
+                      .read(reportFilterProvider.notifier)
+                      .setSortOrder(set.first);
+                }
+              },
             ),
           ),
           Expanded(
@@ -77,16 +108,42 @@ class ReportListPage extends ConsumerWidget {
                 message: mapToAppFailure(err).message,
                 onRetry: () => ref.invalidate(reportsStreamProvider),
               ),
-              data: (reports) {
+              data: (allReports) {
+                final reports = _query.isEmpty
+                    ? allReports
+                    : allReports
+                          .where(
+                            (r) => r.description.toLowerCase().contains(_query),
+                          )
+                          .toList();
+                final activeCount = reports.where((r) => r.isActiveAt()).length;
+                final heavyCount = reports
+                    .where(
+                      (r) =>
+                          r.isActiveAt() && r.severity == FloodSeverity.heavy,
+                    )
+                    .length;
+
                 if (reports.isEmpty) {
                   return AppEmptyState(
                     icon: Icons.water_drop_outlined,
-                    title: 'Belum Ada Laporan Sesuai Filter',
-                    message:
-                        'Tidak ada titik banjir pada rentang waktu atau keparahan yang dipilih.',
-                    actionLabel: 'Reset Filter',
-                    onAction: () =>
-                        ref.read(reportFilterProvider.notifier).reset(),
+                    title: _query.isNotEmpty
+                        ? 'Tidak Ada Laporan Cocok'
+                        : 'Belum Ada Laporan Sesuai Filter',
+                    message: _query.isNotEmpty
+                        ? 'Coba kata kunci wilayah lain atau bersihkan pencarian.'
+                        : 'Tidak ada titik banjir pada rentang waktu atau keparahan yang dipilih.',
+                    actionLabel: _query.isNotEmpty
+                        ? 'Bersihkan Pencarian'
+                        : 'Reset Filter',
+                    onAction: () {
+                      if (_query.isNotEmpty) {
+                        _searchController.clear();
+                        setState(() => _query = '');
+                      } else {
+                        ref.read(reportFilterProvider.notifier).reset();
+                      }
+                    },
                   );
                 }
 
@@ -96,12 +153,19 @@ class ReportListPage extends ConsumerWidget {
                     await ref.read(userLocationProvider.notifier).refresh();
                   },
                   child: ListView.separated(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
-                    itemCount: reports.length,
+                    padding: const EdgeInsets.fromLTRB(16, 4, 16, 96),
+                    itemCount: reports.length + 1,
                     separatorBuilder: (context, index) =>
                         const SizedBox(height: 10),
                     itemBuilder: (context, index) {
-                      final report = reports[index];
+                      if (index == 0) {
+                        return _SummaryBanner(
+                          total: reports.length,
+                          activeCount: activeCount,
+                          heavyCount: heavyCount,
+                        );
+                      }
+                      final report = reports[index - 1];
                       final distance = userLoc != null
                           ? DistanceUtil.metersBetween(
                               userLoc.latitude,
@@ -117,8 +181,9 @@ class ReportListPage extends ConsumerWidget {
                         onTap: () => ReportDetailBottomSheet.show(
                           context,
                           report,
-                          confirmationSection:
-                              confirmationBuilder?.call(report),
+                          confirmationSection: widget.confirmationBuilder?.call(
+                            report,
+                          ),
                         ),
                       );
                     },
@@ -140,6 +205,63 @@ class ReportListPage extends ConsumerWidget {
           'Lapor Banjir',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
+      ),
+    );
+  }
+}
+
+class _SummaryBanner extends StatelessWidget {
+  const _SummaryBanner({
+    required this.total,
+    required this.activeCount,
+    required this.heavyCount,
+  });
+
+  final int total;
+  final int activeCount;
+  final int heavyCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(10),
+        border: Border.all(color: colors.outlineVariant),
+      ),
+      child: Row(
+        children: [
+          Text(
+            '$total laporan',
+            style: theme.textTheme.labelMedium?.copyWith(
+              fontWeight: FontWeight.w800,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          const SizedBox(width: 10),
+          Text(
+            '• $activeCount aktif',
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.primary,
+              fontWeight: FontWeight.w700,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+          if (heavyCount > 0) ...[
+            const SizedBox(width: 10),
+            Text(
+              '• $heavyCount berat',
+              style: theme.textTheme.labelMedium?.copyWith(
+                color: colors.error,
+                fontWeight: FontWeight.w800,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

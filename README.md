@@ -14,8 +14,8 @@ Aplikasi mobile Flutter (Android & iOS) untuk memetakan titik banjir secara *rea
     - **Berat** (`> 70 cm`, Merah)
     - **Surut / Selesai** (Hijau)
   - *Marker clustering* otomatis saat peta di-zoom out (`flutter_map_marker_cluster`).
-  - Layer **Heatmap** area rawan banjir dan info **Curah Hujan Terkini** (Open-Meteo, tanpa API key).
-  - Filter berdasarkan tingkat keparahan, rentang waktu (`6 Jam`, `24 Jam`, `7 Hari`), dan status surut.
+  - Layer **Heatmap** area rawan banjir, **Pencarian Alamat/Wilayah** (OpenStreetMap Nominatim, tanpa API key), dan info **Curah Hujan Terkini** (Open-Meteo, tanpa API key).
+  - Filter berdasarkan tingkat keparahan, rentang waktu (`6 Jam`, `24 Jam`, `7 Hari`), dan status surut, serta tombol **Salin Info** banjir siap bagikan.
 - **Lapor Banjir**:
   - Lokasi otomatis dari GPS dan dapat digeser manual di peta.
   - Pilihan ketinggian air via slider maupun preset cepat kondisi darurat (*Mata kaki*, *Lutut*, *Pinggang*, *Dada*).
@@ -26,8 +26,8 @@ Aplikasi mobile Flutter (Android & iOS) untuk memetakan titik banjir secara *rea
   - Dibatasi **1 konfirmasi per pengguna per laporan** melalui transaksi Firestore dan Security Rules (`flood_reports/{id}/confirmations/{userId}`).
 - **Notifikasi Push (FCM) Berbasis Area**: Pengaturan langganan notifikasi banjir berat (`flood_alerts_<geohash4>`) beserta contoh Cloud Function di `functions/index.js`.
 - **Daftar Laporan, Riwayat Saya, & Pengaturan**:
-  - Daftar laporan dengan urutan *Terbaru* / *Terdekat*, *pull-to-refresh*, *loading skeleton*, dan cache offline laporan terakhir.
-  - Riwayat Saya untuk menandai laporan sudah surut atau menghapus laporan milik sendiri.
+  - Daftar laporan dengan pencarian kata kunci, ringkasan status aktif/berat, urutan *Terbaru* / *Terdekat*, *pull-to-refresh*, *loading skeleton*, dan cache offline laporan terakhir.
+  - Riwayat Saya untuk mengedit tinggi air/deskripsi, menandai laporan sudah surut, atau menghapus laporan milik sendiri.
   - Tema Terang / Gelap / Sistem serta penautan akun anonim ke email.
 
 ---

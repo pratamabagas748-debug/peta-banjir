@@ -55,5 +55,11 @@ abstract class FloodReportRepository {
     required ReportStatus status,
   });
 
+  Future<void> updateReportDetails({
+    required String reportId,
+    required int waterLevelCm,
+    required String description,
+  });
+
   Future<void> deleteReport({required String reportId});
 }
