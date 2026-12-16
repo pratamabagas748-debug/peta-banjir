@@ -100,6 +100,7 @@ class _MapPageState extends ConsumerState<MapPage> {
     final isDemo = ref.watch(isMockBackendProvider);
     final showTiles = ref.watch(enableMapTilesProvider);
     final showHeatmap = ref.watch(showHeatmapProvider);
+    final isOfflineCache = ref.watch(isUsingOfflineCacheProvider);
     final weather = ref.watch(currentWeatherProvider).asData?.value;
     final reports = reportsAsync.asData?.value ?? const <FloodReport>[];
     final location = locationAsync.asData?.value;
@@ -223,7 +224,16 @@ class _MapPageState extends ConsumerState<MapPage> {
                   onOpenSettings: () => context.go('/settings'),
                   onOpenFilter: () => MapFilterSheet.show(context),
                 ),
-                if (reportsAsync.hasError && _isDashboardCollapsed)
+                if (isOfflineCache)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: MapErrorBanner(
+                      message:
+                          'Mode offline: menampilkan laporan terakhir yang tersimpan.',
+                      onRetry: () => ref.invalidate(reportsStreamProvider),
+                    ),
+                  )
+                else if (reportsAsync.hasError && _isDashboardCollapsed)
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: MapErrorBanner(

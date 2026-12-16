@@ -99,3 +99,7 @@ final notificationServiceProvider = Provider<NotificationService>((ref) {
   }
   return FcmNotificationService();
 });
+
+final foregroundAlertsProvider = StreamProvider<String>((ref) {
+  return ref.watch(notificationServiceProvider).foregroundAlertMessages;
+});

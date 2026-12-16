@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:latlong2/latlong.dart';
 
@@ -50,6 +52,21 @@ final reportFilterProvider =
 /// Dapat di-override ke `false` pada widget test agar tidak meminta tile jaringan.
 final enableMapTilesProvider = Provider<bool>((ref) => true);
 
+class _OfflineCacheFlagNotifier extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void setUsingCache(bool value) {
+    if (state != value) state = value;
+  }
+}
+
+/// Menunjukkan apakah data laporan yang tampil berasal dari cache offline.
+final isUsingOfflineCacheProvider =
+    NotifierProvider<_OfflineCacheFlagNotifier, bool>(
+      _OfflineCacheFlagNotifier.new,
+    );
+
 /// Stream laporan banjir real-time mengikuti filter aktif,
 /// dengan fallback ke cache lokal bila koneksi terputus.
 final reportsStreamProvider = StreamProvider<List<FloodReport>>((ref) async* {
@@ -59,11 +76,25 @@ final reportsStreamProvider = StreamProvider<List<FloodReport>>((ref) async* {
 
   try {
     await for (final items in repo.watchReports(filter)) {
+      unawaited(
+        Future.microtask(
+          () => ref
+              .read(isUsingOfflineCacheProvider.notifier)
+              .setUsingCache(false),
+        ),
+      );
       yield items;
     }
   } catch (error) {
     final cached = cache?.loadReports() ?? const <FloodReport>[];
     if (cached.isNotEmpty) {
+      unawaited(
+        Future.microtask(
+          () => ref
+              .read(isUsingOfflineCacheProvider.notifier)
+              .setUsingCache(true),
+        ),
+      );
       yield cached
           .where((r) => filter.severities.contains(r.severity))
           .toList();

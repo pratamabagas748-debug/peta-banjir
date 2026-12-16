@@ -44,6 +44,7 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 android/build/
+android/.kotlin/
 
 # Firebase Functions dependencies
 functions/node_modules/

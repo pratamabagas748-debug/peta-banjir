@@ -39,6 +39,7 @@ class _ReportListPageState extends ConsumerState<ReportListPage> {
     final filter = ref.watch(reportFilterProvider);
     final reportsAsync = ref.watch(sortedReportsProvider);
     final userLoc = ref.watch(userLocationProvider).asData?.value;
+    final isOfflineCache = ref.watch(isUsingOfflineCacheProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -159,10 +160,39 @@ class _ReportListPageState extends ConsumerState<ReportListPage> {
                         const SizedBox(height: 10),
                     itemBuilder: (context, index) {
                       if (index == 0) {
-                        return _SummaryBanner(
-                          total: reports.length,
-                          activeCount: activeCount,
-                          heavyCount: heavyCount,
+                        return Column(
+                          children: [
+                            if (isOfflineCache)
+                              Container(
+                                width: double.infinity,
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.tertiaryContainer,
+                                  borderRadius: BorderRadius.circular(10),
+                                ),
+                                child: Text(
+                                  'Mode offline: menampilkan data tersimpan terakhir.',
+                                  style: Theme.of(context).textTheme.labelMedium
+                                      ?.copyWith(
+                                        color: Theme.of(
+                                          context,
+                                        ).colorScheme.onTertiaryContainer,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                              ),
+                            _SummaryBanner(
+                              total: reports.length,
+                              activeCount: activeCount,
+                              heavyCount: heavyCount,
+                            ),
+                          ],
                         );
                       }
                       final report = reports[index - 1];
