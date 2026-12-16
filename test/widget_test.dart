@@ -22,7 +22,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Peta'), findsOneWidget);
+    expect(find.text('Beranda'), findsOneWidget);
     expect(find.text('Daftar'), findsOneWidget);
     expect(find.text('Riwayat'), findsOneWidget);
     expect(find.text('Pengaturan'), findsOneWidget);

@@ -77,5 +77,18 @@ void main() {
       expect(results.first.location.latitude, closeTo(-6.2608, 0.0001));
       expect(results.first.location.longitude, closeTo(106.8136, 0.0001));
     });
+
+    test('mem-parsing reverse geocoding dan cacheKey 3 desimal', () {
+      const reversePayload =
+          '{"address":{"suburb":"Kampung Melayu","city":"Jakarta Timur","state":"DKI Jakarta"}}';
+      expect(
+        NominatimSearchService.parseReverseAddress(reversePayload),
+        'Kampung Melayu, Jakarta Timur, DKI Jakarta',
+      );
+      expect(
+        NominatimSearchService.cacheKey(const LatLng(-6.22458, 106.86329)),
+        '-6.225,106.863',
+      );
+    });
   });
 }
